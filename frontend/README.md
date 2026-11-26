@@ -1,13 +1,15 @@
-# Atlas de Kanto: Pokédex (React + Vite + Supabase)
+# Atlas de Kanto: frontend (React + Vite)
 
-Aplicação web da **Atividade 03 - Pokédex com React + Vite**: exibe, pesquisa e explora os 151 Pokémon da primeira geração, com a cara de um **guia de campo** (papel pontilhado, tipografia serifada e tinta verde-azulada).
+Frontend da Pokédex. Começou na **Atividade 03** e, na **Atividade 04**, passou a consumir a API REST do [`backend/`](../backend) (Spring Boot + MongoDB) no lugar do `pokedex-data.json`. Veja o [README da raiz](../README.md) para rodar o projeto inteiro.
 
-- **Dados:** `src/data/pokedex-data.json` (o arquivo da atividade, sem alterações), empacotado no build pelo Vite.
+Exibe, pesquisa, explora, cadastra, edita e exclui os Pokémon, com a cara de um **guia de campo** (papel pontilhado, tipografia serifada e tinta verde-azulada).
+
+- **Dados:** API REST em `VITE_API_URL` (padrão `http://localhost:8080/api`): `/pokemons`, `/types` e `/trainers`, guardados no MongoDB.
 - **Imagens dos Pokémon:** repositório público [PokeAPI/sprites](https://github.com/PokeAPI/sprites).
 - **Imagens dos treinadores:** [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/trainers/).
 - **Favoritos:** PostgreSQL do Supabase (tabela `favorites`), acessado pelo `@supabase/supabase-js` com a chave publicável. A tabela é fechada por RLS e só pode ser usada por duas funções SQL.
 
-Não há back-end próprio. Nenhuma imagem é usada na interface: o emblema (um mostrador com 151 traços), os ícones e o gráfico de radar são SVG feitos à mão.
+Nenhuma imagem é usada na interface: o emblema (um mostrador com 151 traços), os ícones e o gráfico de radar são SVG feitos à mão.
 
 ## Design
 
@@ -24,12 +26,16 @@ Não há back-end próprio. Nenhuma imagem é usada na interface: o emblema (um 
 
 | Funcionalidade | Como funciona |
 | --- | --- |
-| Catálogo | 151 fichas com número, nome, tipos, minigráfico dos seis atributos e total |
+| Catálogo | Uma ficha por Pokémon do MongoDB, com número, nome, tipos, minigráfico dos seis atributos e total |
+| Cadastro | Botão "Novo Pokémon" (seção Espécies) abre um formulário: número (vazio = próximo livre), nome, até dois tipos e os seis atributos (1 a 255). Envia `POST /api/pokemons` e abre a prancha do novo Pokémon |
+| Edição | Botão "Editar" na prancha: mesmo formulário, com `PUT /api/pokemons/{id}` |
+| Exclusão | Botão "Excluir" na prancha pede confirmação e envia `DELETE /api/pokemons/{id}` (a API também o tira dos times dos treinadores) |
+| Erros da API | Erros de validação aparecem embaixo de cada campo; sem backend, o catálogo mostra "Não foi possível carregar a Pokédex" com "Tentar de novo" |
 | Pesquisa | Por nome ou número, a cada tecla. `bulba`, `BULBA`, `25`, `025` e `#025` funcionam; acentos e pontuação são ignorados (`mr mime`, `farfetchd`). Esc limpa |
-| Filtro por tipo | Índice com um item por tipo usado no JSON (nome em pt-BR, cor e quantidade). Clicar de novo tira o filtro. Os filtros ativos aparecem como etiquetas removíveis acima do catálogo |
+| Filtro por tipo | Índice com um item por tipo usado pelos Pokémon (nome em pt-BR, cor e quantidade). Clicar de novo tira o filtro. Os filtros ativos aparecem como etiquetas removíveis acima do catálogo |
 | Ordenação | Número, nome, cada atributo ou total, crescente ou decrescente (empates pelo número) |
 | Prancha (detalhes) | Arte oficial, tipos, radar e réguas animadas dos atributos, total, treinadores que têm o Pokémon. Anterior/Próximo seguem a lista da tela (ou o time do treinador) |
-| Ponto forte | O maior atributo do Pokémon e a posição dele entre os 151, destacado em âmbar no radar e nas réguas |
+| Ponto forte | O maior atributo do Pokémon e a posição dele entre todos os Pokémon, destacado em âmbar no radar e nas réguas |
 | Outros do mesmo tipo | Até 8 Pokémon do tipo principal + botão "Ver os N do tipo X na Pokédex", que aplica o filtro |
 | Prancha sem rolagem | Em notebooks/desktops a prancha fica em 4 colunas (ilustração, perfil, atributos, notas) usando container queries de largura e altura. A rolagem só liga quando o conteúdo não cabe (medido com `ResizeObserver`), como no celular |
 | Capa | Abre o atlas com uma transição; "Fechar o atlas" volta para a capa sem perder seção, filtros nem o Pokémon aberto |
@@ -45,11 +51,11 @@ Não há back-end próprio. Nenhuma imagem é usada na interface: o emblema (um 
 
 ## Como rodar
 
-Pré-requisito: **Node.js 20.19+ ou 22.12+** (exigido pelo Vite 8).
+Pré-requisitos: **Node.js 20.19+ ou 22.12+** (exigido pelo Vite 8) e o **backend rodando** (veja o README da raiz).
 
 ```bash
 npm install
-cp .env.example .env.local   # opcional: só para os favoritos
+cp .env.example .env.local   # opcional: VITE_API_URL e favoritos (Supabase)
 npm run dev
 ```
 
@@ -66,7 +72,7 @@ Acesse http://localhost:5173.
 
 1. Crie uma conta em [supabase.com](https://supabase.com) e um projeto (**New project**). Guarde a senha do banco; ela **não** vai para o `.env`. No Brasil, escolha a região *South America (São Paulo)*.
 2. No **SQL Editor**, cole o conteúdo de [`supabase_favorites.sql`](supabase_favorites.sql) e clique em **Run** (pode rodar de novo sem problema). Ele cria:
-   - a tabela `favorites (owner_token uuid, pokemon_id smallint, created_at timestamptz)` com chave primária `(owner_token, pokemon_id)` e `check` de 1 a 151;
+   - a tabela `favorites (owner_token uuid, pokemon_id smallint, created_at timestamptz)` com chave primária `(owner_token, pokemon_id)` e `check` de 1 a 151 (para favoritar Pokémon cadastrados com número acima de 151, rode `alter table public.favorites drop constraint favorites_pokemon_id_range, add constraint favorites_pokemon_id_range check (pokemon_id > 0);`);
    - RLS ligado e `revoke all` na tabela para `anon` e `authenticated`;
    - as funções `list_my_favorites(p_owner_token)` e `toggle_favorite(p_owner_token, p_pokemon_id)` (`security definer`, `search_path` fixo);
    - `grant execute` só nessas duas funções e `notify pgrst, 'reload schema'`.
@@ -100,19 +106,19 @@ A chave publicável só identifica o projeto. Quem decide o que o visitante (`an
 ## Como funciona
 
 ```
-Navegador (React) ─┬─ import ───────▶ src/data/pokedex-data.json
+Navegador (React) ─┬─ fetch ────────▶ Spring Boot (VITE_API_URL) ──▶ MongoDB
                    ├─ <img> ────────▶ raw.githubusercontent.com/PokeAPI/sprites      (Pokémon)
                    ├─ <img> ────────▶ play.pokemonshowdown.com/sprites/trainers      (treinadores)
                    └─ supabase-js ──▶ <project-ref>.supabase.co/rest/v1/rpc/list_my_favorites
                                                                   /rpc/toggle_favorite
 ```
 
-1. `pokedexService` transforma o JSON uma vez (`createPokemon`, `createTrainer`): número `#025`, total, nome normalizado e URLs das imagens.
+1. `usePokedex` busca `/types`, `/pokemons` e `/trainers` (via `repository/pokedexRepository.js`) e `createCatalog` (em `pokedexService`) transforma as respostas uma vez (`createPokemon`, `createTrainer`): número `#025`, total, nome normalizado e URLs das imagens. Depois de cadastrar, editar ou excluir, os dados são buscados de novo.
 2. `useFavoritos` busca todos os favoritos numa chamada só.
 3. `usePokedexFilters` guarda só pesquisa, tipo e ordem; a lista exibida é derivada com `useMemo`.
 4. O marcador chama `toggle_favorite`, que apaga ou insere e devolve o novo estado.
 
-Particularidades do JSON tratadas: o Mew vem com `types: []` e recebe "Sem tipo" (Typeless); o tipo Dark não é usado por nenhum Pokémon e não aparece no índice; times repetem Pokémon (Koga, Lance), então a chave da lista usa a posição; o radar e as réguas usam a escala 255.
+Particularidades dos dados tratadas: o Mew vem da API com `types: []` e recebe "Sem tipo" (Typeless); o tipo Dark não é usado por nenhum Pokémon e não aparece no índice; times repetem Pokémon (Koga, Lance), então a chave da lista usa a posição; o radar e as réguas usam a escala 255.
 
 ## Estrutura
 
@@ -122,17 +128,17 @@ pokedex/
 ├── src/
 │   ├── assets/images/          sem-imagem.svg
 │   ├── config/                 appConfig.js (constantes e URLs), supabaseClient.js
-│   ├── data/                   pokedex-data.json
 │   ├── model/                  Pokemon.js, PokemonType.js, Trainer.js
-│   ├── repository/             favoriteRepository.js (rpc das duas funções)
+│   ├── repository/             pokedexRepository.js (fetch da API REST), favoriteRepository.js (rpc do Supabase)
 │   ├── services/               pokedexService.js, favoriteService.js
-│   ├── hooks/                  useFavoritos.js, usePokedexFilters.js, useTheme.js
+│   ├── hooks/                  usePokedex.js (dados da API), useFavoritos.js, usePokedexFilters.js, useTheme.js
 │   ├── utils/                  storage.js, text.js
 │   ├── components/             IntroCover (capa), AppHeader, ScreenTabs, SyncIndicator, Emblem,
 │   │                           FilterPanel (SearchBar, SortControl, TypeFilter), PokemonList,
 │   │                           PokemonCard, PokemonDetails (prancha), StatRadar, StatBar,
 │   │                           TrainerList (+ TrainerCard), TrainerAvatar, TypeBadge,
-│   │                           FavoriteButton, PokemonImage, EmptyState, Icon
+│   │                           FavoriteButton, PokemonImage, EmptyState, Icon,
+│   │                           Modal, PokemonForm (cadastro/edição), ConfirmDelete
 │   ├── App.jsx / App.css       estrutura: cabeçalho, índice, catálogo e prancha
 │   ├── index.css               cores de papel e tinta (diurna/noturna), reset e botões
 │   └── main.jsx
@@ -145,7 +151,7 @@ pokedex/
 ## Deploy na Vercel
 
 1. Suba o projeto para o GitHub e importe em [vercel.com/new](https://vercel.com/new) (preset Vite).
-2. Em **Environment Variables**, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. Em **Environment Variables**, cadastre `VITE_API_URL` (endereço público do backend), `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. No backend, inclua a URL da Vercel em `CORS_ALLOWED_ORIGINS`.
 3. **Deploy**. As variáveis `VITE_*` entram no build: se mudar alguma, faça *Redeploy*.
 
 Não há rotas (as seções são abas), então não precisa de `vercel.json`. Com `base: "./"`, o `dist/` também funciona no GitHub Pages.
@@ -154,6 +160,8 @@ Não há rotas (as seções são abas), então não precisa de `vercel.json`. Co
 
 | Sintoma | Solução |
 | --- | --- |
+| "Não foi possível carregar a Pokédex" | Subir o backend (`backend/`) e conferir o `VITE_API_URL` |
+| Erro de CORS no console | Incluir a origem do frontend em `CORS_ALLOWED_ORIGINS` no backend |
 | Indicador "Offline" / "Favoritos desativados" | Criar o `.env.local` e reiniciar o `npm run dev` |
 | `Invalid API key` | Copiar de novo a chave publicável do projeto certo |
 | `Could not find the function public.list_my_favorites` | Rodar o `supabase_favorites.sql` inteiro |
