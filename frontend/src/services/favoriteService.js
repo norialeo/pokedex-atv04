@@ -1,4 +1,3 @@
-import { TOTAL_POKEMON } from "../config/appConfig";
 import { isSupabaseConfigured } from "../config/supabaseClient";
 import { listFavorites, toggleFavorite } from "../repository/favoriteRepository";
 import { getOwnerToken } from "../utils/storage";
@@ -17,7 +16,7 @@ export async function getFavoriteIds() {
  */
 export async function toggle(pokemonId) {
   const id = Number(pokemonId);
-  if (!Number.isInteger(id) || id < 1 || id > TOTAL_POKEMON) {
+  if (!Number.isInteger(id) || id < 1) {
     throw new Error(`ID de Pokémon inválido: ${pokemonId}`);
   }
   return toggleFavorite(getOwnerToken(), id);

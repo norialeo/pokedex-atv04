@@ -34,6 +34,18 @@
   border-bottom: 1px solid var(--linha);
 }
 
+/* Editar / Excluir (API) */
+.prancha__acoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.prancha__excluir:hover {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
 .prancha__nav {
   display: flex;
   align-items: center;
@@ -303,7 +315,8 @@
     display: none;
   }
 
-  .prancha__voltar {
+  .prancha__voltar,
+  .prancha__acoes .botao {
     width: 38px;
     padding: 0;
   }

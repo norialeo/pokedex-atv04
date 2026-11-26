@@ -1,6 +1,6 @@
 import { pokemonArtworkUrl, pokemonSpriteUrl } from "../config/appConfig";
 import { formatarNumero, normalizar } from "../utils/text";
-import { createType, TYPELESS_ID } from "./PokemonType";
+import { createType, TYPELESS_ID, TYPELESS_NAME } from "./PokemonType";
 
 /** Os seis atributos, na ordem em que aparecem na tela. */
 export const STATS = Object.freeze([
@@ -13,21 +13,22 @@ export const STATS = Object.freeze([
 ]);
 
 /**
- * Transforma um Pokémon do JSON num objeto pronto para a tela.
- * @param {object} raw item de pokedex-data.json -> pokemon
- * @param {Map<number, object>} tiposPorId tipos já criados com createType
+ * Transforma um documento da API num objeto pronto para a tela.
+ * @param {object} raw item de GET /api/pokemons:
+ *   { id, name, hp, attack, defense, specialAttack, specialDefense, speed, types: ["Grass", "Poison"] }
+ * @param {Map<string, object>} tiposPorNome tipos já criados com createType, pelo nome em inglês
  */
-export function createPokemon(raw, tiposPorId) {
+export function createPokemon(raw, tiposPorNome) {
   const id = Number(raw.id);
 
-  const tiposDoJson = Array.isArray(raw.types) ? raw.types : [];
+  const nomesDosTipos = Array.isArray(raw.types) ? raw.types : [];
   const types =
-    tiposDoJson.length > 0
-      ? tiposDoJson.map((t) => tiposPorId.get(Number(t.id)) ?? createType(t))
-      : [tiposPorId.get(TYPELESS_ID) ?? createType({ id: TYPELESS_ID, name: "Typeless" })];
+    nomesDosTipos.length > 0
+      ? nomesDosTipos.map((nome) => tiposPorNome.get(nome) ?? createType({ id: -1, name: nome }))
+      : [tiposPorNome.get(TYPELESS_NAME) ?? createType({ id: TYPELESS_ID, name: TYPELESS_NAME })];
 
   const stats = {};
-  for (const { key } of STATS) stats[key] = Number(raw.stats?.[key]) || 0;
+  for (const { key } of STATS) stats[key] = Number(raw[key]) || 0;
   const total = STATS.reduce((soma, { key }) => soma + stats[key], 0);
 
   return Object.freeze({
@@ -41,4 +42,14 @@ export function createPokemon(raw, tiposPorId) {
     sprite: pokemonSpriteUrl(id),
     artwork: pokemonArtworkUrl(id),
   });
+}
+
+/** Objeto da tela -> corpo do POST/PUT da API. */
+export function toPokemonRequest({ id, name, stats, types }) {
+  return {
+    id: id ?? null,
+    name: name.trim(),
+    ...stats,
+    types: types.filter((nome) => nome && nome !== TYPELESS_NAME),
+  };
 }

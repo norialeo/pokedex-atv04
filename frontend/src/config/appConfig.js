@@ -1,7 +1,16 @@
 // Configurações gerais da Pokédex.
 
-/** Quantidade de Pokémon da primeira geração (IDs válidos: 1 a 151). */
+/**
+ * Endereço da API REST (Spring Boot). Troque com VITE_API_URL no .env.local.
+ * A barra no final é removida: "http://localhost:8080/api/" -> "http://localhost:8080/api".
+ */
+export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080/api").replace(/\/+$/, "");
+
+/** Quantidade de Pokémon da primeira geração. Usado só no desenho do emblema (151 traços). */
 export const TOTAL_POKEMON = 151;
+
+/** Limites de um atributo base no formulário (os mesmos validados pela API). */
+export const STAT_MIN = 1;
 
 /** Maior valor possível de um atributo base. As barras usam essa escala. */
 export const STAT_MAX = 255;

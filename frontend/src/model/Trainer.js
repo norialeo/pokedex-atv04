@@ -11,7 +11,7 @@ function iniciaisDe(nome) {
 /**
  * Treinador pronto para a tela, com o time já resolvido em objetos Pokémon.
  * A ordem e as repetições do time (ex.: três Venonat do Koga) são mantidas.
- * @param {object} raw item de pokedex-data.json -> trainers
+ * @param {object} raw item de GET /api/trainers: { id, name, badges, pokemonIds }
  * @param {(id: number) => object | null} buscarPokemon
  */
 export function createTrainer(raw, buscarPokemon) {

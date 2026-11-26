@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { TOTAL_POKEMON } from "../../config/appConfig";
 import Emblem from "../Emblem/Emblem";
 import Icon from "../Icon/Icon";
 import "./IntroCover.css";
@@ -11,7 +10,7 @@ const PROXIMA = { saindo: "oculta", entrando: "visivel" };
  * Capa do atlas.
  * fases: visivel -> (Abrir) saindo -> oculta     |     (Fechar) entrando -> visivel
  */
-export default function IntroCover({ fase, totalTipos, totalTreinadores, onAbrir, onFase }) {
+export default function IntroCover({ fase, totalPokemon, totalTipos, totalTreinadores, onAbrir, onFase }) {
   const botaoRef = useRef(null);
 
   useEffect(() => {
@@ -37,7 +36,7 @@ export default function IntroCover({ fase, totalTipos, totalTreinadores, onAbrir
           Atlas de <em>Kanto</em>
         </h1>
         <p className="capa__texto">
-          Os {TOTAL_POKEMON} Pokémon catalogados um a um: tipos, atributos, pontos fortes e os treinadores que os levam no time.
+          Os {totalPokemon} Pokémon catalogados um a um: tipos, atributos, pontos fortes e os treinadores que os levam no time.
         </p>
 
         <button ref={botaoRef} type="button" className="botao botao--cheio capa__abrir" onClick={onAbrir} disabled={fase !== "visivel"}>
@@ -48,7 +47,7 @@ export default function IntroCover({ fase, totalTipos, totalTreinadores, onAbrir
         <dl className="capa__fatos">
           <div>
             <dt className="rotulo">Espécies</dt>
-            <dd>{TOTAL_POKEMON}</dd>
+            <dd>{totalPokemon}</dd>
           </div>
           <div>
             <dt className="rotulo">Tipos</dt>

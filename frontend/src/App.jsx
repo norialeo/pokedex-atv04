@@ -1,29 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppHeader from "./components/AppHeader/AppHeader";
+import ConfirmDelete from "./components/ConfirmDelete/ConfirmDelete";
 import EmptyState from "./components/EmptyState/EmptyState";
 import FilterPanel from "./components/FilterPanel/FilterPanel";
 import Icon from "./components/Icon/Icon";
 import IntroCover from "./components/IntroCover/IntroCover";
 import PokemonDetails from "./components/PokemonDetails/PokemonDetails";
+import PokemonForm from "./components/PokemonForm/PokemonForm";
 import PokemonList from "./components/PokemonList/PokemonList";
 import TrainerList from "./components/TrainerList/TrainerList";
+import { API_URL } from "./config/appConfig";
 import { useFavoritos } from "./hooks/useFavoritos";
+import { usePokedex } from "./hooks/usePokedex";
 import { usePokedexFilters } from "./hooks/usePokedexFilters";
 import { useTheme } from "./hooks/useTheme";
-import {
-  getAllPokemon,
-  getAvailableTypes,
-  getPokemonById,
-  getPokemonOfType,
-  getTrainers,
-} from "./services/pokedexService";
 import "./App.css";
 
-const TODOS = getAllPokemon();
-const TODOS_IDS = TODOS.map((p) => p.id);
-const TREINADORES = getTrainers();
-const TIPOS = getAvailableTypes();
 const PAINEL_ID = "painel-principal";
+const AVISO_DURACAO = 3500;
 
 const CABECALHOS = {
   pokedex: { rotulo: "Catálogo", titulo: "Espécies" },
@@ -34,6 +28,15 @@ const CABECALHOS = {
 export default function App() {
   const { tema, alternarTema } = useTheme();
   const favoritos = useFavoritos();
+  const pokedex = usePokedex();
+  const { catalogo } = pokedex;
+  const carregado = pokedex.status === "ok";
+
+  const TODOS = catalogo.pokemon;
+  const TREINADORES = catalogo.trainers;
+  const TIPOS = catalogo.types;
+  const todosIds = useMemo(() => TODOS.map((p) => p.id), [TODOS]);
+  const proximoId = todosIds.length > 0 ? Math.max(...todosIds) + 1 : 1;
 
   // Capa: visivel -> saindo -> oculta; Fechar: entrando -> visivel
   const [capa, setCapa] = useState("visivel");
@@ -45,18 +48,24 @@ export default function App() {
   const [detalhe, setDetalhe] = useState(null);
   const [destaqueTreinador, setDestaqueTreinador] = useState(null);
 
+  // Cadastro/edição ({ pokemon: null } = novo) e exclusão (o Pokémon a excluir).
+  const [formulario, setFormulario] = useState(null);
+  const [exclusao, setExclusao] = useState(null);
+  const [aviso, setAviso] = useState(null);
+
   const abridorRef = useRef(null); // elemento que abriu a prancha (recebe o foco de volta)
   const conteudoRef = useRef(null);
   const atlasRef = useRef(null);
 
-  const listaFavoritos = useMemo(() => TODOS.filter((p) => favoritos.ids.has(p.id)), [favoritos.ids]);
+  const listaFavoritos = useMemo(() => TODOS.filter((p) => favoritos.ids.has(p.id)), [TODOS, favoritos.ids]);
   const base = aba === "favoritos" ? listaFavoritos : TODOS;
   const filtros = usePokedexFilters(base);
   const idsNaTela = useMemo(() => filtros.lista.map((p) => p.id), [filtros.lista]);
 
   const atlasAberto = capa === "oculta";
   const detalheAberto = detalhe !== null;
-  const pokemonAberto = detalhe ? getPokemonById(detalhe.ids[detalhe.indice]) : null;
+  const pokemonAberto = detalhe ? catalogo.getPokemonById(detalhe.ids[detalhe.indice]) : null;
+  const modalAberto = formulario !== null || exclusao !== null;
 
   // ---------- capa ----------
   const mudarCapa = useCallback((nova) => {
@@ -71,6 +80,15 @@ export default function App() {
     const alvo = atlas?.querySelector(".prancha__voltar") ?? atlas?.querySelector('[role="tab"][aria-selected="true"]');
     alvo?.focus({ preventScroll: true });
   }, [atlasAberto]);
+
+  // ---------- aviso (some sozinho) ----------
+  useEffect(() => {
+    if (!aviso) return undefined;
+    const timer = window.setTimeout(() => setAviso(null), AVISO_DURACAO);
+    return () => window.clearTimeout(timer);
+  }, [aviso]);
+
+  const avisar = useCallback((texto) => setAviso({ texto, vez: Date.now() }), []);
 
   // ---------- prancha (detalhes) ----------
   const abrirDaLista = useCallback(
@@ -87,10 +105,13 @@ export default function App() {
     setDetalhe({ ids: treinador.pokemonIds, indice });
   }, []);
 
-  const abrirDoTipo = useCallback((id, tipoId) => {
-    const ids = getPokemonOfType(tipoId).map((p) => p.id);
-    setDetalhe({ ids, indice: Math.max(0, ids.indexOf(id)) });
-  }, []);
+  const abrirDoTipo = useCallback(
+    (id, tipoId) => {
+      const ids = catalogo.getPokemonOfType(tipoId).map((p) => p.id);
+      setDetalhe({ ids, indice: Math.max(0, ids.indexOf(id)) });
+    },
+    [catalogo],
+  );
 
   const anterior = useCallback(() => {
     setDetalhe((atual) => (atual && atual.indice > 0 ? { ...atual, indice: atual.indice - 1 } : atual));
@@ -137,20 +158,62 @@ export default function App() {
     [setBusca, setTipo],
   );
 
+  // ---------- cadastro, edição e exclusão (API) ----------
+  const abrirCadastro = useCallback(() => setFormulario({ pokemon: null }), []);
+  const abrirEdicao = useCallback((pokemon) => setFormulario({ pokemon }), []);
+  const pedirExclusao = useCallback((pokemon) => setExclusao(pokemon), []);
+
+  const salvarFormulario = useCallback(
+    async (corpo) => {
+      const editado = formulario?.pokemon ?? null;
+      const salvo = await pokedex.salvar(corpo, editado ? editado.id : null);
+      setFormulario(null);
+
+      if (editado) {
+        avisar(`${salvo.name} foi atualizado.`);
+        return;
+      }
+
+      // Novo: abre a prancha dele no catálogo completo.
+      avisar(`${salvo.name} foi cadastrado com o número ${salvo.id}.`);
+      const ids = [...new Set([...todosIds, salvo.id])].sort((a, b) => a - b);
+      setAba("pokedex");
+      limparFiltros();
+      setDetalhe({ ids, indice: ids.indexOf(salvo.id) });
+    },
+    [formulario, pokedex, avisar, todosIds, limparFiltros],
+  );
+
+  const confirmarExclusao = useCallback(async () => {
+    const alvo = exclusao;
+    await pokedex.excluir(alvo.id);
+    setExclusao(null);
+    avisar(`${alvo.name} foi excluído.`);
+
+    // Tira o Pokémon da lista da prancha; se ela ficar vazia, fecha.
+    setDetalhe((atual) => {
+      if (!atual) return atual;
+      const ids = atual.ids.filter((id) => id !== alvo.id);
+      if (ids.length === 0) return null;
+      return { ids, indice: Math.min(atual.indice, ids.length - 1) };
+    });
+  }, [exclusao, pokedex, avisar]);
+
   // ---------- ações do cabeçalho ----------
   const sortear = useCallback(
     (evento) => {
+      if (todosIds.length === 0) return;
       const atual = detalhe ? detalhe.ids[detalhe.indice] : null;
-      let indice;
-      do {
-        indice = Math.floor(Math.random() * TODOS_IDS.length);
-      } while (TODOS_IDS[indice] === atual);
+      let indice = Math.floor(Math.random() * todosIds.length);
+      while (todosIds.length > 1 && todosIds[indice] === atual) {
+        indice = Math.floor(Math.random() * todosIds.length);
+      }
 
       if (!detalhe) abridorRef.current = evento.currentTarget;
       setSorteando(true);
-      setDetalhe({ ids: TODOS_IDS, indice });
+      setDetalhe({ ids: todosIds, indice });
     },
-    [detalhe],
+    [detalhe, todosIds],
   );
 
   const fecharAtlas = useCallback(() => setCapa("entrando"), []);
@@ -162,12 +225,31 @@ export default function App() {
 
   // ---------- conteúdo ----------
   const semFavoritos = aba === "favoritos" && (!favoritos.enabled || listaFavoritos.length === 0);
-  const mostrarFiltros = aba !== "treinadores" && !semFavoritos;
+  const mostrarFiltros = carregado && aba !== "treinadores" && !semFavoritos;
   const tipoSelecionado = TIPOS.find((t) => t.id === filtros.tipo);
   const buscaLimpa = filtros.busca.trim();
 
   let conteudo;
-  if (aba === "treinadores") {
+  if (pokedex.status === "carregando") {
+    conteudo = (
+      <EmptyState icone="refresh" titulo="Carregando a Pokédex…">
+        <p>Buscando os Pokémon na API (Spring Boot + MongoDB).</p>
+      </EmptyState>
+    );
+  } else if (pokedex.status === "erro") {
+    conteudo = (
+      <EmptyState
+        icone="cloudOff"
+        titulo="Não foi possível carregar a Pokédex"
+        acoes={[{ label: "Tentar de novo", icone: "refresh", onClick: pokedex.recarregar }]}
+      >
+        <p>{pokedex.erro}</p>
+        <p>
+          Confira se o backend está rodando em <code>{API_URL}</code> e se o MongoDB está acessível.
+        </p>
+      </EmptyState>
+    );
+  } else if (aba === "treinadores") {
     conteudo = <TrainerList treinadores={TREINADORES} destaque={destaqueTreinador} onOpenPokemon={abrirDoTime} />;
   } else if (aba === "favoritos" && !favoritos.enabled) {
     conteudo = (
@@ -225,7 +307,7 @@ export default function App() {
             <p>
               {buscaLimpa ? <>Nada corresponde a “{buscaLimpa}”</> : "Nenhum Pokémon"}
               {tipoSelecionado ? ` do tipo ${tipoSelecionado.nome}` : ""}
-              {aba === "favoritos" ? " nos seus favoritos" : ""}. Confira o nome ou procure pelo número (1 a 151).
+              {aba === "favoritos" ? " nos seus favoritos" : ""}. Confira o nome ou procure pelo número.
             </p>
           </EmptyState>
         }
@@ -234,7 +316,8 @@ export default function App() {
   }
 
   let contagem;
-  if (aba === "treinadores") contagem = `${TREINADORES.length} treinadores registrados`;
+  if (!carregado) contagem = "";
+  else if (aba === "treinadores") contagem = `${TREINADORES.length} treinadores registrados`;
   else if (aba === "favoritos") contagem = `Exibindo ${filtros.lista.length} de ${listaFavoritos.length}`;
   else contagem = `Exibindo ${filtros.lista.length} de ${TODOS.length}`;
 
@@ -245,8 +328,9 @@ export default function App() {
       {!atlasAberto && (
         <IntroCover
           fase={capa}
-          totalTipos={TIPOS.length}
-          totalTreinadores={TREINADORES.length}
+          totalPokemon={carregado ? TODOS.length : "…"}
+          totalTipos={carregado ? TIPOS.length : "…"}
+          totalTreinadores={carregado ? TREINADORES.length : "…"}
           onAbrir={() => setCapa("saindo")}
           onFase={mudarCapa}
         />
@@ -265,9 +349,9 @@ export default function App() {
           onAba={trocarAba}
           painelId={PAINEL_ID}
           contagens={{
-            pokedex: TODOS.length,
+            pokedex: carregado ? TODOS.length : "–",
             favoritos: favoritos.enabled ? favoritos.ids.size : "–",
-            treinadores: TREINADORES.length,
+            treinadores: carregado ? TREINADORES.length : "–",
           }}
           favoritos={favoritos}
           tema={tema}
@@ -299,7 +383,15 @@ export default function App() {
                   <p className="rotulo">{cabecalho.rotulo}</p>
                   <h2 className="atlas__titulo">{cabecalho.titulo}</h2>
                 </div>
-                <p className="atlas__contagem">{contagem}</p>
+                <div className="atlas__cabecalho-acoes">
+                  <p className="atlas__contagem">{contagem}</p>
+                  {carregado && aba === "pokedex" && (
+                    <button type="button" className="botao botao--cheio" onClick={abrirCadastro}>
+                      <Icon name="plus" size={17} />
+                      Novo Pokémon
+                    </button>
+                  )}
+                </div>
               </div>
 
               {mostrarFiltros && (buscaLimpa || tipoSelecionado) && (
@@ -333,9 +425,10 @@ export default function App() {
           {pokemonAberto && (
             <PokemonDetails
               pokemon={pokemonAberto}
+              catalogo={catalogo}
               posicao={detalhe.indice}
               total={detalhe.ids.length}
-              tecladoAtivo={atlasAberto}
+              tecladoAtivo={atlasAberto && !modalAberto}
               onAnterior={anterior}
               onProximo={proximo}
               onFechar={fecharDetalhe}
@@ -346,10 +439,37 @@ export default function App() {
               onAbrirDoTipo={abrirDoTipo}
               onVerTipo={verTipoNaPokedex}
               onTreinador={irParaTreinador}
+              onEditar={abrirEdicao}
+              onExcluir={pedirExclusao}
             />
           )}
         </div>
       </div>
+
+      {formulario && (
+        <PokemonForm
+          pokemon={formulario.pokemon}
+          tipos={catalogo.typeOptions}
+          proximoId={proximoId}
+          onSalvar={salvarFormulario}
+          onFechar={() => setFormulario(null)}
+        />
+      )}
+
+      {exclusao && (
+        <ConfirmDelete
+          pokemon={exclusao}
+          treinadores={catalogo.getTrainersOf(exclusao.id)}
+          onConfirmar={confirmarExclusao}
+          onFechar={() => setExclusao(null)}
+        />
+      )}
+
+      {aviso && (
+        <p key={aviso.vez} className="aviso" role="status">
+          {aviso.texto}
+        </p>
+      )}
     </>
   );
 }

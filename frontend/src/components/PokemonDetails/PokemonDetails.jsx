@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { OTHERS_OF_TYPE_LIMIT, TOTAL_POKEMON } from "../../config/appConfig";
+import { OTHERS_OF_TYPE_LIMIT } from "../../config/appConfig";
 import { STATS } from "../../model/Pokemon";
-import { getBestStat, getSameTypePokemon, getTrainersOf } from "../../services/pokedexService";
 import FavoriteButton from "../FavoriteButton/FavoriteButton";
 import Icon from "../Icon/Icon";
 import PokemonImage from "../PokemonImage/PokemonImage";
@@ -22,6 +21,7 @@ function ehCampoDeTexto(alvo) {
  */
 export default function PokemonDetails({
   pokemon,
+  catalogo,
   posicao,
   total,
   tecladoAtivo,
@@ -35,6 +35,8 @@ export default function PokemonDetails({
   onAbrirDoTipo,
   onVerTipo,
   onTreinador,
+  onEditar,
+  onExcluir,
 }) {
   const idBase = useId();
   const voltarRef = useRef(null);
@@ -46,9 +48,9 @@ export default function PokemonDetails({
   const temProximo = posicao < total - 1;
   const [tipoPrincipal, segundoTipo = tipoPrincipal] = pokemon.types;
 
-  const treinadores = useMemo(() => getTrainersOf(pokemon.id), [pokemon.id]);
-  const pontoForte = useMemo(() => getBestStat(pokemon), [pokemon]);
-  const mesmoTipo = useMemo(() => getSameTypePokemon(pokemon), [pokemon]);
+  const treinadores = useMemo(() => catalogo.getTrainersOf(pokemon.id), [catalogo, pokemon.id]);
+  const pontoForte = useMemo(() => catalogo.getBestStat(pokemon), [catalogo, pokemon]);
+  const mesmoTipo = useMemo(() => catalogo.getSameTypePokemon(pokemon), [catalogo, pokemon]);
   const visiveisDoTipo = mesmoTipo.slice(0, OTHERS_OF_TYPE_LIMIT);
 
   // Foco no botão Voltar ao abrir.
@@ -112,6 +114,22 @@ export default function PokemonDetails({
           <Icon name="arrowLeft" size={17} />
           <span className="prancha__texto-botao">Voltar ao catálogo</span>
         </button>
+
+        <div className="prancha__acoes">
+          <button type="button" className="botao" onClick={() => onEditar(pokemon)} title={`Editar ${pokemon.name}`}>
+            <Icon name="edit" size={17} />
+            <span className="prancha__texto-botao">Editar</span>
+          </button>
+          <button
+            type="button"
+            className="botao prancha__excluir"
+            onClick={() => onExcluir(pokemon)}
+            title={`Excluir ${pokemon.name}`}
+          >
+            <Icon name="trash" size={17} />
+            <span className="prancha__texto-botao">Excluir</span>
+          </button>
+        </div>
 
         <div className="prancha__nav">
           <button
@@ -211,7 +229,7 @@ export default function PokemonDetails({
                 <strong>
                   {pontoForte.label} {pontoForte.valor}
                 </strong>
-                : {pontoForte.posicao}º maior valor entre os {TOTAL_POKEMON} Pokémon
+                : {pontoForte.posicao}º maior valor entre os {catalogo.total} Pokémon
               </span>
             </p>
           </section>

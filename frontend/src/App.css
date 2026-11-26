@@ -142,3 +142,39 @@
     padding-bottom: 10px;
   }
 }
+
+/* contagem + "Novo Pokémon" */
+.atlas__cabecalho {
+  flex-wrap: wrap;
+}
+
+.atlas__cabecalho-acoes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* aviso depois de cadastrar, editar ou excluir */
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--papel);
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: var(--sombra-forte);
+  transform: translateX(-50%);
+  animation: aviso-entrar 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes aviso-entrar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}

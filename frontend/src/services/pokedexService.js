@@ -1,21 +1,10 @@
-import dados from "../data/pokedex-data.json";
 import { createPokemon, STATS } from "../model/Pokemon";
-import { createType } from "../model/PokemonType";
+import { createType, TYPELESS_ID } from "../model/PokemonType";
 import { createTrainer } from "../model/Trainer";
 import { extrairNumero, normalizar } from "../utils/text";
 
-// O JSON é transformado uma única vez, quando o módulo é carregado.
-
-const tipos = dados.types.map(createType);
-const tiposPorId = new Map(tipos.map((t) => [t.id, t]));
-
-const todos = Object.freeze(dados.pokemon.map((p) => createPokemon(p, tiposPorId)).sort((a, b) => a.id - b.id));
-const porId = new Map(todos.map((p) => [p.id, p]));
-
-const treinadores = Object.freeze(dados.trainers.map((t) => createTrainer(t, (id) => porId.get(id) ?? null)));
-
-/** Só os tipos usados por algum Pokémon, na ordem do JSON. */
-const tiposDisponiveis = Object.freeze(tipos.filter((tipo) => todos.some((p) => temTipo(p, tipo.id))));
+// Os dados vêm da API (Spring Boot + MongoDB). createCatalog transforma as respostas
+// uma única vez em objetos prontos para a tela, com as consultas que a interface usa.
 
 const STAT_KEYS = new Set(STATS.map((s) => s.key));
 
@@ -27,6 +16,75 @@ function valorDe(pokemon, campo) {
   return campo === "total" ? pokemon.total : pokemon.stats[campo];
 }
 
+/**
+ * Catálogo imutável montado a partir das respostas da API.
+ * @param {{ types: object[], pokemons: object[], trainers: object[] }} dados
+ */
+export function createCatalog({ types = [], pokemons = [], trainers = [] } = {}) {
+  const tipos = types.map(createType).sort((a, b) => a.id - b.id);
+  const tiposPorNome = new Map(tipos.map((t) => [t.name, t]));
+
+  const todos = Object.freeze(pokemons.map((p) => createPokemon(p, tiposPorNome)).sort((a, b) => a.id - b.id));
+  const porId = new Map(todos.map((p) => [p.id, p]));
+
+  const treinadores = Object.freeze(trainers.map((t) => createTrainer(t, (id) => porId.get(id) ?? null)));
+
+  /** Só os tipos usados por algum Pokémon (para o filtro). */
+  const tiposDisponiveis = Object.freeze(tipos.filter((tipo) => todos.some((p) => temTipo(p, tipo.id))));
+
+  /** Tipos que podem ser escolhidos no formulário (todos, menos "Sem tipo"). */
+  const tiposCadastraveis = Object.freeze(tipos.filter((tipo) => tipo.id !== TYPELESS_ID));
+
+  function getStatRank(pokemon, campo) {
+    const valor = valorDe(pokemon, campo);
+    let maiores = 0;
+    for (const outro of todos) if (valorDe(outro, campo) > valor) maiores++;
+    return maiores + 1;
+  }
+
+  return Object.freeze({
+    /** Todos os Pokémon, ordenados por número. */
+    pokemon: todos,
+    total: todos.length,
+    trainers: treinadores,
+    types: tiposDisponiveis,
+    typeOptions: tiposCadastraveis,
+
+    getPokemonById: (id) => porId.get(Number(id)) ?? null,
+
+    /** Treinadores que têm o Pokémon no time. */
+    getTrainersOf: (pokemonId) => treinadores.filter((t) => t.pokemonIds.includes(pokemonId)),
+
+    /** Todos os Pokémon que têm o tipo (em qualquer posição), por número. */
+    getPokemonOfType: (tipoId) => todos.filter((p) => temTipo(p, tipoId)),
+
+    /** Posição do atributo entre todos (1 = maior valor). Empates dividem a posição. */
+    getStatRank,
+
+    /**
+     * Ponto forte: o atributo de maior valor do Pokémon e a posição dele entre todos.
+     * Se dois atributos tiverem o mesmo valor, vence o de melhor posição.
+     */
+    getBestStat(pokemon) {
+      let melhor = null;
+      for (const stat of STATS) {
+        const valor = pokemon.stats[stat.key];
+        const posicao = getStatRank(pokemon, stat.key);
+        if (!melhor || valor > melhor.valor || (valor === melhor.valor && posicao < melhor.posicao)) {
+          melhor = { ...stat, valor, posicao };
+        }
+      }
+      return melhor;
+    },
+
+    /** Outros Pokémon que têm o tipo principal deste Pokémon. */
+    getSameTypePokemon(pokemon) {
+      const principal = pokemon.types[0];
+      return todos.filter((p) => p.id !== pokemon.id && temTipo(p, principal.id));
+    },
+  });
+}
+
 /** Opções de ordenação. Atributos e total começam do maior. */
 export const SORT_OPTIONS = Object.freeze([
   { value: "id", label: "Número", direcao: "asc" },
@@ -34,34 +92,6 @@ export const SORT_OPTIONS = Object.freeze([
   ...STATS.map((s) => ({ value: s.key, label: s.label, direcao: "desc" })),
   { value: "total", label: "Total", direcao: "desc" },
 ]);
-
-/** Os 151 Pokémon, ordenados por número. */
-export function getAllPokemon() {
-  return todos;
-}
-
-export function getPokemonById(id) {
-  return porId.get(Number(id)) ?? null;
-}
-
-export function getTrainers() {
-  return treinadores;
-}
-
-/** Treinadores que têm o Pokémon no time. */
-export function getTrainersOf(pokemonId) {
-  return treinadores.filter((t) => t.pokemonIds.includes(pokemonId));
-}
-
-/** Tipos que aparecem no filtro. */
-export function getAvailableTypes() {
-  return tiposDisponiveis;
-}
-
-/** Todos os Pokémon que têm o tipo (em qualquer posição), por número. */
-export function getPokemonOfType(tipoId) {
-  return todos.filter((p) => temTipo(p, tipoId));
-}
 
 /** Quantos Pokémon da lista têm cada tipo: Map(tipoId -> quantidade). */
 export function countByType(lista) {
@@ -106,34 +136,4 @@ export function sortPokemon(lista, { campo = "id", direcao = "asc" } = {}) {
 
     return diferenca !== 0 ? diferenca * sinal : a.id - b.id;
   });
-}
-
-/** Posição do atributo entre os 151 (1 = maior valor). Empates dividem a posição. */
-export function getStatRank(pokemon, campo) {
-  const valor = valorDe(pokemon, campo);
-  let maiores = 0;
-  for (const outro of todos) if (valorDe(outro, campo) > valor) maiores++;
-  return maiores + 1;
-}
-
-/**
- * Ponto forte: o atributo de maior valor do Pokémon e a posição dele entre os 151.
- * Se dois atributos tiverem o mesmo valor, vence o de melhor posição.
- */
-export function getBestStat(pokemon) {
-  let melhor = null;
-  for (const stat of STATS) {
-    const valor = pokemon.stats[stat.key];
-    const posicao = getStatRank(pokemon, stat.key);
-    if (!melhor || valor > melhor.valor || (valor === melhor.valor && posicao < melhor.posicao)) {
-      melhor = { ...stat, valor, posicao };
-    }
-  }
-  return melhor;
-}
-
-/** Outros Pokémon que têm o tipo principal deste Pokémon. */
-export function getSameTypePokemon(pokemon) {
-  const principal = pokemon.types[0];
-  return todos.filter((p) => p.id !== pokemon.id && temTipo(p, principal.id));
 }

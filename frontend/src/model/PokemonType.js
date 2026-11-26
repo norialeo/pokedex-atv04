@@ -1,5 +1,6 @@
-/** ID do tipo "Typeless" no JSON. É o tipo dado ao Mew, que vem com types: []. */
+/** Tipo "Typeless" da coleção types. É o tipo dado a quem vem da API com types: [] (ex.: Mew). */
 export const TYPELESS_ID = 0;
+export const TYPELESS_NAME = "Typeless";
 
 /** Nome em pt-BR e cor de cada tipo (pelo nome em inglês do JSON). */
 const TIPOS = {
