@@ -1,0 +1,10 @@
+# Credenciais (nunca versionar)
+.env
+.env.local
+.env.*.local
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
