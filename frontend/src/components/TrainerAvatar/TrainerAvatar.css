@@ -1,0 +1,32 @@
+/* Retrato do treinador: círculo com aro duplo, como um selo. */
+.trainer-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--tamanho);
+  height: var(--tamanho);
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(var(--pontos) 1px, transparent 1.2px) 0 0 / 7px 7px,
+    var(--papel-2);
+  box-shadow:
+    inset 0 0 0 1px var(--linha-forte),
+    0 0 0 2px var(--superficie),
+    0 0 0 3px var(--linha-forte);
+}
+
+.trainer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.trainer-avatar__iniciais {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: calc(var(--tamanho) * 0.42);
+  color: var(--acento);
+}

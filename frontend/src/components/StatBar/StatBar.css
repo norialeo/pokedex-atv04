@@ -1,0 +1,55 @@
+.regua {
+  display: grid;
+  grid-template-columns: 8.4em 1fr 2.4em;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.regua__nome {
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+
+/* régua com marcas a cada 50 pontos */
+.regua__trilho {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(90deg, var(--linha-forte) 0 1px, transparent 1px calc(100% * 50 / 255)),
+    var(--papel-2);
+}
+
+.regua__preenchido {
+  display: block;
+  height: 100%;
+  width: var(--pct);
+  background: var(--acento);
+  transform-origin: left center;
+  animation: regua-crescer 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--atraso);
+}
+
+.regua__valor {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  text-align: right;
+}
+
+.regua[data-destaque] .regua__nome,
+.regua[data-destaque] .regua__valor {
+  color: var(--marcador);
+  font-weight: 600;
+}
+
+.regua[data-destaque] .regua__preenchido {
+  background: var(--marcador);
+}
+
+@keyframes regua-crescer {
+  from {
+    transform: scaleX(0);
+  }
+}

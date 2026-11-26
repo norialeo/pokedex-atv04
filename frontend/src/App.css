@@ -1,0 +1,144 @@
+/* Estrutura do atlas: cabeçalho em cima; índice (esquerda) e catálogo (direita). */
+.atlas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.atlas.is-revelando {
+  animation: atlas-revelar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes atlas-revelar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.atlas__corpo {
+  position: relative;
+  min-height: 0;
+}
+
+.atlas__conteudo {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  height: 100%;
+}
+
+.atlas__conteudo--sem-indice {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.atlas__indice {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 22px 32px 24px;
+  border-right: 1px solid var(--linha);
+  background: color-mix(in srgb, var(--papel-2) 55%, transparent);
+}
+
+.atlas__principal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 36px 56px;
+}
+
+.atlas__principal:focus-visible {
+  outline-offset: -3px;
+}
+
+.atlas__conteudo--sem-indice .atlas__principal {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.atlas__cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.atlas__titulo {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.atlas__contagem {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--suave);
+  white-space: nowrap;
+}
+
+/* chips dos filtros ativos (clique remove) */
+.filtros-ativos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 20px;
+}
+
+.filtro-ativo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 13.5px;
+}
+
+.filtro-ativo:hover {
+  border-color: var(--tinta);
+}
+
+.filtro-ativo svg {
+  color: var(--suave);
+}
+
+.filtro-ativo__losango {
+  width: 8px;
+  height: 8px;
+  background: var(--tipo-cor);
+  transform: rotate(45deg);
+}
+
+/* Tablet e celular: índice vira uma faixa acima do catálogo. */
+@media (max-width: 900px) {
+  .atlas__conteudo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .atlas__conteudo--sem-indice {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .atlas__indice {
+    overflow: visible;
+    padding: 12px 14px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .atlas__principal {
+    padding: 18px 14px 40px;
+  }
+
+  .atlas__cabecalho {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+  }
+}

@@ -1,0 +1,83 @@
+.sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px dashed var(--linha-forte);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+
+.sync__ponto {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--suave);
+  border-radius: 50%;
+}
+
+.sync[data-state="ok"] .sync__ponto {
+  border-color: var(--acento);
+  background: var(--acento);
+}
+
+.sync[data-state="sincronizando"] .sync__ponto {
+  border-color: var(--marcador);
+  border-top-color: transparent;
+  animation: sync-girar 0.8s linear infinite;
+}
+
+.sync[data-state="erro"] {
+  border-style: solid;
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+.sync[data-state="erro"] .sync__ponto {
+  border-color: var(--erro);
+  background: var(--erro);
+}
+
+.sync__qtd {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--acento-fundo);
+  color: var(--tinta);
+}
+
+.sync__tentar {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes sync-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .sync__texto > [aria-hidden="true"] {
+    display: none;
+  }
+
+  .sync {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sync[data-state="erro"] {
+    width: auto;
+    padding: 0 12px;
+  }
+}

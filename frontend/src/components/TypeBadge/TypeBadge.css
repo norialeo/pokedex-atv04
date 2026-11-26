@@ -1,0 +1,34 @@
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--tipo-cor) 55%, var(--linha));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tipo-cor) 9%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.etiqueta__losango {
+  width: 7px;
+  height: 7px;
+  background: var(--tipo-cor);
+  transform: rotate(45deg);
+}
+
+.etiqueta--sm {
+  gap: 5px;
+  padding: 1px 6px 1px 5px;
+  font-size: 10px;
+}
+
+.etiqueta--sm .etiqueta__losango {
+  width: 6px;
+  height: 6px;
+}

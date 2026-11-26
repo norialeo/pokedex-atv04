@@ -1,0 +1,125 @@
+/* Registro de treinadores: uma linha por treinador, como num livro de registros. */
+.registro {
+  display: grid;
+  grid-template-columns: 2.4em auto minmax(180px, 240px) 1fr;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 10px;
+  border-bottom: 1px solid var(--linha);
+  border-radius: 4px;
+  scroll-margin: 16px;
+}
+
+.registro:focus-visible {
+  outline-offset: -2px;
+}
+
+.registro__posicao {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--suave);
+}
+
+.registro__nome {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.registro__insignias {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.registro__losangos {
+  display: flex;
+  gap: 5px;
+}
+
+.registro__losangos i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--linha-forte);
+  transform: rotate(45deg);
+}
+
+.registro__losangos i.is-cheio {
+  border-color: var(--marcador);
+  background: var(--marcador);
+}
+
+.registro__time {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.registro__time ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.membro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 82px;
+  padding: 0 2px 6px;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle 24px at 50% 34px, color-mix(in srgb, var(--tipo) 24%, transparent) 97%, transparent 100%),
+    var(--superficie);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.membro:hover {
+  transform: translateY(-2px);
+  border-color: var(--acento);
+}
+
+.membro__sprite {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.membro__nome {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .registro {
+    grid-template-columns: auto 1fr;
+    gap: 14px 18px;
+  }
+
+  .registro__posicao {
+    display: none;
+  }
+
+  .registro__time {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .registro {
+    padding: 16px 4px;
+  }
+
+  .membro {
+    width: 74px;
+  }
+}

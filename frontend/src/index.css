@@ -1,0 +1,220 @@
+/* =====================================================================
+   Atlas de Kanto: papel e tinta.
+   O tema vem de <html data-theme="light|dark">, aplicado pelo index.html.
+   ===================================================================== */
+:root {
+  --papel: #f3eee2;
+  --papel-2: #ebe4d3;
+  --superficie: #fbf8f1;
+  --tinta: #1d2526;
+  --tinta-2: #444c4a;
+  --suave: #75746a;
+  --linha: #d9d0bc;
+  --linha-forte: #b9ad94;
+  --pontos: rgb(29 37 38 / 0.09);
+
+  --acento: #0e6e60;
+  --acento-fundo: #d7ebe4;
+  --acento-texto: #ffffff;
+  --marcador: #c98a1d;
+  --foco: #1f6fd1;
+  --erro: #b4322a;
+
+  --sombra: 0 1px 0 rgb(29 37 38 / 0.04), 0 10px 26px -18px rgb(29 37 38 / 0.45);
+  --sombra-forte: 0 24px 60px -28px rgb(29 37 38 / 0.5);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --papel: #10151b;
+  --papel-2: #141b23;
+  --superficie: #18212b;
+  --tinta: #ece6d8;
+  --tinta-2: #c7c2b5;
+  --suave: #8e979f;
+  --linha: #28333f;
+  --linha-forte: #3d4a59;
+  --pontos: rgb(236 230 216 / 0.06);
+
+  --acento: #5fcbb6;
+  --acento-fundo: #163633;
+  --acento-texto: #0b1a17;
+  --marcador: #e9b54e;
+  --foco: #7ab6ff;
+  --erro: #ff8379;
+
+  --sombra: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  --sombra-forte: 0 24px 60px -24px rgb(0 0 0 / 0.85);
+
+  color-scheme: dark;
+}
+
+/* =====================================================================
+   Reset
+   ===================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* A página não rola: as áreas internas (índice e catálogo) têm rolagem própria. */
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background-color: var(--papel);
+  background-image: radial-gradient(var(--pontos) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: var(--tinta);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Rótulo pequeno em maiúsculas, usado em títulos de seção. */
+.rotulo {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+
+/* =====================================================================
+   Botões
+   ===================================================================== */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.botao:hover {
+  border-color: var(--tinta);
+}
+
+.botao--cheio {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+
+.botao--cheio:hover {
+  border-color: var(--acento);
+  filter: brightness(1.08);
+}
+
+.botao--icone {
+  width: 38px;
+  padding: 0;
+}
+
+.botao[aria-disabled="true"] {
+  opacity: 0.35;
+}
+
+.botao[aria-disabled="true"]:hover {
+  border-color: var(--linha-forte);
+}
+
+/* Movimento reduzido: animações quase instantâneas. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

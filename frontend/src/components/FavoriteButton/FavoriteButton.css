@@ -1,0 +1,78 @@
+.marcador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--suave);
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.marcador:hover:not(:disabled) {
+  color: var(--marcador);
+  border-color: var(--linha);
+  background: var(--superficie);
+}
+
+.marcador[aria-pressed="true"] {
+  color: var(--marcador);
+}
+
+.marcador[aria-pressed="true"] svg {
+  animation: marcador-cair 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.marcador:disabled {
+  cursor: not-allowed;
+}
+
+.marcador:disabled:not([data-pendente]) {
+  opacity: 0.35;
+}
+
+.marcador[data-pendente] svg {
+  animation: marcador-pulsar 0.8s ease-in-out infinite;
+}
+
+/* versão com texto (detalhes) */
+.marcador--rotulo {
+  width: auto;
+  height: 38px;
+  padding: 0 14px 0 11px;
+  border-color: var(--linha-forte);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.marcador--rotulo[aria-pressed="true"] {
+  border-color: var(--marcador);
+  background: color-mix(in srgb, var(--marcador) 14%, transparent);
+  color: var(--tinta);
+}
+
+.marcador--rotulo[aria-pressed="true"] svg {
+  color: var(--marcador);
+}
+
+@keyframes marcador-cair {
+  from {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes marcador-pulsar {
+  50% {
+    opacity: 0.3;
+  }
+}

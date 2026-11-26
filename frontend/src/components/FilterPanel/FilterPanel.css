@@ -1,0 +1,35 @@
+.painel-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+
+.painel-filtros__titulo {
+  margin-bottom: 10px;
+}
+
+/* Tablet e celular: pesquisa e ordem lado a lado, tipos numa faixa embaixo. */
+@media (max-width: 900px) {
+  .painel-filtros {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 16px;
+  }
+
+  .painel-filtros__titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .painel-filtros__tipos {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .painel-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
